@@ -1,0 +1,60 @@
+Tailwind / CSS Troubleshooting Checklist
+
+Purpose
+- Quick checklist of common causes and fixes when Tailwind or CSS utilities don't apply in a Vite/React project.
+
+1) Development flow (how Vite should load Tailwind)
+- Always import your Tailwind entry file (e.g. `src/input.css`) from your JS entry (e.g. `src/main.jsx`):
+  import './input.css';
+- Do NOT rely on a pre-built `output.css` linked directly in `index.html` during development; remove that <link> so Vite/PostCSS handles CSS processing and HMR.
+
+2) PostCSS + Tailwind integration
+- Ensure `postcss.config.js` is present and exports tailwindcss and autoprefixer plugins:
+  export default { plugins: { tailwindcss: {}, autoprefixer: {} } }
+- Vite uses PostCSS automatically when you import CSS from JS.
+
+3) tailwind.config.js: content paths
+- Include `index.html` and all template/source files so Tailwind can detect class names:
+  content: ['./index.html', './src/**/*.{html,js,jsx,ts,tsx}']
+- If you generate class names dynamically (template literals, concatenation), add a `safelist` or change patterns to static strings so purge doesn't remove them.
+
+4) Environment and tooling
+- Vite uses `import.meta.env.VITE_*` for env vars; don't use `process.env.REACT_APP_*`.
+- Ensure devDependencies installed: `tailwindcss`, `postcss`, `autoprefixer`, `vite`.
+- Run `npm install` then `npm run dev`.
+
+5) Common runtime errors and quick fixes
+- "CSS not applied": confirm `input.css` is requested in Network tab, not a stale `output.css`.
+- "Tailwind directives not processed": check terminal for PostCSS/Tailwind errors and ensure `postcss.config.js` exists.
+- "Missing classes in production": `tailwind.config.js` content globs don't include the files where classes are used.
+- "Module export / import errors": ensure `tailwind.config.js` uses `export default` when your environment expects ESM; if using CommonJS, use `module.exports = {}`.
+
+6) HMR / cache issues
+- Clear browser cache or hard reload.
+- Restart Vite after changing `tailwind.config.js` or `postcss.config.js`.
+
+7) Build / production differences
+- For production builds, Vite runs PostCSS and purge automatically if content is configured correctly.
+- If you still use a separate Tailwind CLI build, ensure output is copied to `dist` and `index.html` links to the right CSS.
+
+8) Troubleshooting steps (ordered)
+- 1) Verify `src/main.jsx` imports `./input.css`.
+- 2) Remove static `<link href="./output.css">` from `index.html`.
+- 3) Ensure `postcss.config.js` exists and contains tailwindcss + autoprefixer.
+- 4) Check `tailwind.config.js` content globs include `index.html` + all `src/**/*.{js,jsx,ts,tsx}`.
+- 5) Restart dev server, watch terminal for PostCSS errors.
+- 6) Inspect Network tab: did `input.css` load? Inspect the CSS file served by Vite to see Tailwind utilities.
+- 7) If classes are missing, search for dynamic class usage and add a safelist in `tailwind.config.js`.
+
+9) Useful commands
+- Install deps: npm install
+- Dev server: npm run dev
+- Tailwind standalone (if needed): npx tailwindcss -i ./src/input.css -o ./src/output.css --watch
+  (Only use this workflow if you intentionally want a standalone compiled file — not recommended with Vite dev server.)
+
+10) Extra tips
+- Prefer importing `input.css` from the JS entry for predictable HMR and PostCSS pipeline.
+- Use IntelliSense or class name autocomplete in editors (Tailwind CSS extension) to spot typos.
+- Keep `tailwind.config.js` content paths minimally permissive to avoid missed classes.
+
+If you want, I can create a short script or checklist file for new projects that bootstraps PostCSS/tailwind/vite config automatically. Paste any recurring terminal error you see and I’ll add targeted fixes to this note.
